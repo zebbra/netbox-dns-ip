@@ -1,0 +1,23 @@
+[project]
+name = "netbox-dns-ip"
+version = "0.1.0"
+description = "NetBox plugin to set the primary IP of devices and VMs from DNS, with preview"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Stefan Grosser" }]
+requires-python = ">=3.12"
+classifiers = ["Framework :: Django", "Programming Language :: Python :: 3"]
+
+[project.urls]
+Homepage = "https://github.com/zebbra/netbox-dns-ip"
+Repository = "https://github.com/zebbra/netbox-dns-ip"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["netbox_dns_ip"]
+
+[tool.setuptools.package-data]
+netbox_dns_ip = ["templates/**/*.html"]

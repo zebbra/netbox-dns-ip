@@ -1,0 +1,59 @@
+{% extends 'generic/_base.html' %}
+{% load helpers %}
+
+{% block title %}Refresh IP: {% if single %}{{ single }}{% else %}{{ objects|length }} {{ model|meta:"verbose_name_plural" }}{% endif %}{% endblock %}
+
+{% block content %}
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="return_url" value="{{ return_url }}">
+  {% for obj in objects %}<input type="hidden" name="pk" value="{{ obj.pk }}">{% endfor %}
+  <div class="card">
+    <h2 class="card-header">
+      Preview, nothing changed yet
+      <span class="ms-2">{% for action, count in counts %}<span class="badge text-bg-secondary">{{ count }} {% if action == 'none' %}no record{% else %}{{ action }}{% endif %}</span> {% endfor %}</span>
+    </h2>
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th></th>
+            <th>{{ model|meta:"verbose_name"|bettertitle }}</th>
+            <th>Action</th>
+            <th>Current</th>
+            <th>New</th>
+            <th>Interface</th>
+            <th>DNS</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for plan in plans %}
+          <tr>
+            <td>{% if plan.changes %}<input type="checkbox" class="form-check-input" name="apply" value="{{ plan.token }}" aria-label="Apply {{ plan.obj }} {{ plan.address }}"{% if plan.action == 'set' or single %} checked{% endif %}>{% endif %}</td>
+            <td>{{ plan.obj|linkify }}</td>
+            <td><span class="badge {% if plan.action == 'set' %}text-bg-green{% elif plan.action == 'replace' %}text-bg-orange{% elif plan.action == 'error' %}text-bg-red{% else %}text-bg-secondary{% endif %}">{% if plan.action == 'none' %}no {{ plan.record }} record{% else %}{{ plan.action }}{% endif %}</span></td>
+            <td>{{ plan.old|linkify|placeholder }}</td>
+            {% if plan.action == 'error' %}
+            <td colspan="2">
+              {% if plan.holder %}{{ plan.ip_obj|linkify }} is already assigned to {{ plan.holder.parent_object|linkify }} {{ plan.holder|linkify }}{% else %}{{ plan.error }}{% endif %}
+            </td>
+            {% elif plan.changes %}
+            <td>{% if plan.ip_obj %}{{ plan.ip_obj|linkify }}{% else %}{{ plan.address }} <span class="text-muted">(created)</span>{% endif %}</td>
+            <td>{% if plan.interface %}{{ plan.interface|linkify }}{% else %}{{ plan.interface_name }} <span class="text-muted">(created)</span>{% endif %}</td>
+            {% else %}
+            <td colspan="2">{{ ''|placeholder }}</td>
+            {% endif %}
+            <td>{{ plan.fqdn|placeholder }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="text-end my-3">
+    {% if changes and not single %}<span class="text-muted me-2">Replacements are not ticked by default.</span>{% endif %}
+    <a href="{{ return_url }}" class="btn btn-outline-secondary">Cancel</a>
+    {% if changes %}<button type="submit" name="_apply" class="btn btn-primary">Apply ticked</button>{% endif %}
+  </div>
+</form>
+{% endblock content %}
