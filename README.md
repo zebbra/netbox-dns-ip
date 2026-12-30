@@ -17,7 +17,7 @@ The name is looked up in DNS (A, optionally AAAA). The preview shows what would 
 | Several records | unchanged if the primary IP is one of them, else error |
 | CNAME | followed, with a warning in the preview: the address may belong to a service or another host |
 | No record | nothing changes |
-| Role in `exclude_roles`, tag `pin_tag` | left alone |
+| Role in `exclude_roles`, tag in `exclude_tags`, tag `pin_tag` | left alone |
 | Virtual chassis member | only with an address of its own, not the one of the master |
 
 Interface for an address that is not assigned yet:
@@ -30,7 +30,7 @@ A replaced address stays on its interface, it is just no longer primary.
 ## Install
 
 ```sh
-pip install git+https://github.com/zebbra/netbox-dns-ip.git@v0.1.0
+pip install git+https://github.com/zebbra/netbox-dns-ip.git@v0.2.0
 ```
 
 ## Configuration
@@ -42,6 +42,7 @@ PLUGINS_CONFIG = {
         "domains": ["example.com"],  # suffixes for the name; a bare name is only tried with these
         "families": [4],             # [4, 6] to refresh the primary IPv6 from AAAA too
         "exclude_roles": ["lwapp-ap"],  # role slugs, devices and VMs
+        "exclude_tags": [],          # tag slugs, devices and VMs
         "pin_tag": "pin-ip",
         "device_interfaces": ["main", "mgmt", "mgmt0"],
         "vm_interfaces": ["eth0"],

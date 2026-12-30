@@ -69,6 +69,9 @@ def refusal(obj):
         return 'It has no name.'
     if obj.role and obj.role.slug in setting('exclude_roles'):
         return f'Role {obj.role} is excluded.'
+    excluded = setting('exclude_tags')
+    if tag := next((t for t in obj.tags.all() if t.slug in excluded), None):
+        return f'Tag {tag} is excluded.'
     pin = setting('pin_tag')
     if pin and any(t.slug == pin for t in obj.tags.all()):
         return f'The primary IP is pinned (tag {pin}).'

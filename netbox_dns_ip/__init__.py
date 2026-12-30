@@ -1,6 +1,6 @@
 from netbox.plugins import PluginConfig
 
-__version__ = '0.1.0'
+__version__ = '0.2.0'
 
 
 class DNSIPConfig(PluginConfig):
@@ -19,6 +19,8 @@ class DNSIPConfig(PluginConfig):
         'families': [4],
         # Role slugs (devices and VMs) that never get a primary IP from here
         'exclude_roles': ['lwapp-ap'],
+        # Tag slugs (devices and VMs) that never get a primary IP from here
+        'exclude_tags': [],
         # Devices and VMs with this tag slug keep their primary IP; empty = off
         'pin_tag': 'pin-ip',
         # Devices: a new address goes onto the first of these interfaces that exists; the first one is

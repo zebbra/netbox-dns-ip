@@ -11,6 +11,7 @@ from django.test import Client
 
 from core.models import ObjectChange, ObjectType
 from dcim.models import Device, Interface
+from extras.models import Tag
 from ipam.models import IPAddress
 from users.models import ObjectPermission
 from virtualization.models import VirtualMachine
@@ -151,6 +152,18 @@ try:
         apply(obj, tokens(page(obj), checked=True))
         obj.refresh_from_db()
         check(str(obj.primary_ip4) == '10.0.0.34/24', 'CNAME applied when ticked')
+
+        # exclude_tags: off by default, then nothing is offered for the tagged object
+        DNS['vm-nodns', 4] = ['10.0.0.35']
+        obj.tags.add(Tag.objects.create(name='fixme-cname', slug='fixme-cname'))
+        check(len(tokens(page(obj))) == 1, 'tag not configured: not excluded')
+        old = tokens(page(obj))
+        with mock.patch.dict(settings.PLUGINS_CONFIG['netbox_dns_ip'], {'exclude_tags': ['fixme-cname']}):
+            html = page(obj)
+            check('Tag fixme-cname is excluded' in html and not tokens(html), 'tag in exclude_tags: excluded')
+            apply(obj, old)
+            obj.refresh_from_db()
+            check(str(obj.primary_ip4) == '10.0.0.34/24', 'excluded since the preview: not applied')
 
         # Permissions: no change permission; change on devices but not allowed to add interfaces
         user = User.objects.create_user('limited', password='x')
