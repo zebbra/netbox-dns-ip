@@ -31,6 +31,7 @@ class Plan:
     ip: str = ''               # the address DNS returned
     address: str = ''          # ip with mask
     fqdn: str = ''
+    cname: str = ''            # fqdn is an alias for this name: the address may be a service or VIP
     ip_obj: IPAddress = None   # existing NetBox address, None: is created
     interface: object = None   # None with interface_name set: is created
     interface_name: str = ''
@@ -52,6 +53,7 @@ class Plan:
         return '|'.join(str(v) for v in (
             self.obj.pk, self.family, self.old.pk if self.old else '', self.address,
             self.ip_obj.pk if self.ip_obj else '', self.interface.pk if self.interface else '', self.interface_name,
+            self.cname,
         ))
 
 
@@ -121,7 +123,7 @@ def _fill(plan, answers):
     if reason := refusal(obj):
         raise RefreshError(reason)
     answer = answers.get((obj.name, family), Answer(error='Not looked up.'))
-    plan.fqdn = answer.fqdn
+    plan.fqdn, plan.cname = answer.fqdn, answer.cname
     if answer.error:
         raise RefreshError(answer.error)
     if not answer.ips:

@@ -25,12 +25,13 @@ def test_candidates(name, domains, expected):
     assert dns.candidates(name, domains) == expected
 
 
-def fake(monkeypatch, table):
-    def getaddrinfo(host, port, family=0, type=0):
+def fake(monkeypatch, table, canonical=None):
+    def getaddrinfo(host, port, family=0, type=0, flags=0):
         value = table.get((host, family), socket.gaierror(socket.EAI_NONAME, 'unknown'))
         if isinstance(value, Exception):
             raise value
-        return [(family, type, 6, '', (ip, 0)) for ip in value]
+        name = canonical or host.rstrip('.')
+        return [(family, type, 6, '' if n else name, (ip, 0)) for n, ip in enumerate(value)]
     monkeypatch.setattr(dns.socket, 'getaddrinfo', getaddrinfo)
 
 
@@ -40,6 +41,14 @@ def test_families_and_suffixes(monkeypatch):
     assert result['web', 4] == dns.Answer(['10.0.0.1'], 'web.b.ch')
     assert result['web', 6].ips == ['2001:db8::1']
     assert result['nope', 4] == dns.Answer()
+
+
+def test_cname(monkeypatch):
+    table = {('login.a.ch.', socket.AF_INET): ['10.0.0.1', '10.0.0.2']}
+    fake(monkeypatch, table, canonical='login-prd.a.ch')
+    assert dns.resolve('login', 4, ['a.ch']) == dns.Answer(['10.0.0.1', '10.0.0.2'], 'login.a.ch', 'login-prd.a.ch')
+    fake(monkeypatch, table, canonical='LOGIN.a.ch.')
+    assert dns.resolve('login', 4, ['a.ch']).cname == ''
 
 
 def test_failure_is_not_a_missing_record(monkeypatch):

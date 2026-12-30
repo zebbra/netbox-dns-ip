@@ -5,7 +5,7 @@ Set the primary IP of NetBox devices and virtual machines from DNS, with a previ
 - **Refresh IP** button on every device and VM
 - **Refresh IP** next to the bulk buttons of the device and VM lists, with "select all N matching query"
 
-The name is looked up in DNS (A, optionally AAAA). The preview shows what would be set or replaced; only ticked rows are written, and only if DNS and NetBox still match the preview. In bulk, replacements are not ticked by default.
+The name is looked up in DNS (A, optionally AAAA). The preview shows what would be set or replaced; only ticked rows are written, and only if DNS and NetBox still match the preview. In bulk, replacements and CNAMEs are not ticked by default.
 
 ## Rules
 
@@ -15,6 +15,7 @@ The name is looked up in DNS (A, optionally AAAA). The preview shows what would 
 | Address free, or not in NetBox yet | assigned to an interface (below); a new one gets the mask of the smallest prefix around it |
 | Address assigned to something else | error with a link to the holder, never moved |
 | Several records | unchanged if the primary IP is one of them, else error |
+| CNAME | followed, with a warning in the preview: the address may belong to a service or another host |
 | No record | nothing changes |
 | Role in `exclude_roles`, tag `pin_tag` | left alone |
 | Virtual chassis member | only with an address of its own, not the one of the master |

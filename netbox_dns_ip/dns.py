@@ -14,6 +14,7 @@ NOT_FOUND = {socket.EAI_NONAME, getattr(socket, 'EAI_NODATA', socket.EAI_NONAME)
 class Answer:
     ips: list = field(default_factory=list)
     fqdn: str = ''
+    cname: str = ''  # the name fqdn is an alias for, at the end of the chain
     error: str = ''
 
 
@@ -31,15 +32,18 @@ def candidates(name, domains):
 
 
 def lookup(fqdn, family):
+    """(addresses, canonical name); the resolver follows CNAMEs, the canonical name is the end of the chain."""
     try:
-        infos = socket.getaddrinfo(fqdn, None, family=FAMILIES[family], type=socket.SOCK_STREAM)
+        infos = socket.getaddrinfo(
+            fqdn, None, family=FAMILIES[family], type=socket.SOCK_STREAM, flags=socket.AI_CANONNAME)
     except socket.gaierror as e:
         if e.errno in NOT_FOUND:
-            return []
+            return [], ''
         raise
     except UnicodeError:  # not a possible DNS name
-        return []
-    return sorted({info[4][0] for info in infos})
+        return [], ''
+    canonical = next((info[3] for info in infos if info[3]), '')  # only in the first entry
+    return sorted({info[4][0] for info in infos}), canonical.rstrip('.')
 
 
 def usable(ip):
@@ -52,13 +56,14 @@ def resolve(name, family, domains):
     for fqdn in candidates(name, domains):
         shown = fqdn.rstrip('.')
         try:
-            ips = lookup(fqdn, family)
+            ips, canonical = lookup(fqdn, family)
         except OSError as e:
             return Answer(fqdn=shown, error=f'DNS lookup of {shown} failed: {e.strerror or e}')
         if ips:
+            cname = canonical if canonical.lower() != shown.lower() else ''
             if bad := [ip for ip in ips if not usable(ip)]:
-                return Answer(fqdn=shown, error=f'{shown} resolves to {", ".join(bad)}')
-            return Answer(ips=ips, fqdn=shown)
+                return Answer(fqdn=shown, cname=cname, error=f'{shown} resolves to {", ".join(bad)}')
+            return Answer(ips=ips, fqdn=shown, cname=cname)
     return Answer()
 
 

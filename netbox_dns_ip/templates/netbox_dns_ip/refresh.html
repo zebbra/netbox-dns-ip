@@ -29,7 +29,7 @@
         <tbody>
           {% for plan in plans %}
           <tr>
-            <td>{% if plan.changes %}<input type="checkbox" class="form-check-input" name="apply" value="{{ plan.token }}" aria-label="Apply {{ plan.obj }} {{ plan.address }}"{% if plan.action == 'set' or single %} checked{% endif %}>{% endif %}</td>
+            <td>{% if plan.changes %}<input type="checkbox" class="form-check-input" name="apply" value="{{ plan.token }}" aria-label="Apply {{ plan.obj }} {{ plan.address }}"{% if single or plan.action == 'set' and not plan.cname %} checked{% endif %}>{% endif %}</td>
             <td>{{ plan.obj|linkify }}</td>
             <td><span class="badge {% if plan.action == 'set' %}text-bg-green{% elif plan.action == 'replace' %}text-bg-orange{% elif plan.action == 'error' %}text-bg-red{% else %}text-bg-secondary{% endif %}">{% if plan.action == 'none' %}no {{ plan.record }} record{% else %}{{ plan.action }}{% endif %}</span></td>
             <td>{{ plan.old|linkify|placeholder }}</td>
@@ -43,7 +43,7 @@
             {% else %}
             <td colspan="2">{{ ''|placeholder }}</td>
             {% endif %}
-            <td>{{ plan.fqdn|placeholder }}</td>
+            <td>{{ plan.fqdn|placeholder }}{% if plan.cname %} <span class="badge text-bg-yellow" title="The name is an alias: the address may belong to a service or another host">CNAME</span> &rarr; {{ plan.cname }}{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -51,7 +51,7 @@
     </div>
   </div>
   <div class="text-end my-3">
-    {% if changes and not single %}<span class="text-muted me-2">Replacements are not ticked by default.</span>{% endif %}
+    {% if changes and not single %}<span class="text-muted me-2">Replacements and CNAMEs are not ticked by default.</span>{% endif %}
     <a href="{{ return_url }}" class="btn btn-outline-secondary">Cancel</a>
     {% if changes %}<button type="submit" name="_apply" class="btn btn-primary">Apply ticked</button>{% endif %}
   </div>

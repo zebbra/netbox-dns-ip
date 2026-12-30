@@ -24,9 +24,12 @@ DNS = {
     ('stack-1', 4): ['10.0.0.20'], ('stack-2', 4): ['10.0.0.20'], ('ha-2', 4): ['10.0.0.21'],
 }
 
+CNAMES = {}
+
 
 def lookup(fqdn, family):
-    return DNS.get((fqdn.removesuffix('.example.com.'), family), [])
+    name = fqdn.removesuffix('.example.com.')
+    return DNS.get((name, family), []), CNAMES.get(name, fqdn.rstrip('.'))
 
 
 failed = 0
@@ -130,6 +133,24 @@ try:
         V['vm-nodns'].refresh_from_db()
         check(str(V['vm-nodns'].primary_ip4) == '10.0.0.33/24' and str(vm.primary_ip4) == '10.0.0.31/24',
               'bulk applies only ticked rows')
+
+        # CNAME: warned about, not ticked in bulk, and a preview without the warning is not applied
+        DNS['vm-nodns', 4] = ['10.0.0.34']
+        obj = V['vm-nodns']
+        obj.primary_ip4 = None
+        obj.save()
+        old = tokens(page(obj))
+        CNAMES['vm-nodns'] = 'service-vip.example.com'
+        r = apply(obj, old)
+        obj.refresh_from_db()
+        check('changed since the preview' in r.content.decode() and obj.primary_ip4 is None,
+              'CNAME since the preview is not applied')
+        html = c.post(url, {'pk': [obj.pk, V['vm-pinned'].pk]}).content.decode()
+        check('CNAME</span> &rarr; service-vip.example.com' in html and len(tokens(html)) == 1
+              and not tokens(html, checked=True), 'bulk: CNAME shown, not ticked')
+        apply(obj, tokens(page(obj), checked=True))
+        obj.refresh_from_db()
+        check(str(obj.primary_ip4) == '10.0.0.34/24', 'CNAME applied when ticked')
 
         # Permissions: no change permission; change on devices but not allowed to add interfaces
         user = User.objects.create_user('limited', password='x')
